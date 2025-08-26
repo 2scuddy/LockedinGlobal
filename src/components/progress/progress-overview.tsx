@@ -270,7 +270,7 @@ export function ProgressOverview({ progressData, className }: ProgressOverviewPr
                             {task.status}
                           </Badge>
                           {task.priority !== 'MEDIUM' && (
-                            <Badge variant="outline" size="sm">
+                            <Badge variant="outline">
                               {task.priority}
                             </Badge>
                           )}

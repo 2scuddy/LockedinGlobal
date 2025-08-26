@@ -2,6 +2,7 @@ import { db } from '@/lib/db'
 import { 
   users, 
   userProfiles, 
+  userStats,
   goals, 
   tasks, 
   milestones, 
@@ -70,9 +71,6 @@ export interface UserAnalytics {
     name: string
     email: string
     joinedAt: string
-    lastActive: string
-    level: number
-    totalPoints: number
   }
   goals: {
     total: number
@@ -221,12 +219,9 @@ class AnalyticsService {
       // Get user profile
       const userProfile = await db
         .select({
-          name: userProfiles.displayName,
+          name: users.displayName,
           email: users.email,
           createdAt: users.createdAt,
-          lastActiveAt: userProfiles.lastActiveAt,
-          level: userProfiles.level,
-          totalPoints: userProfiles.totalPoints,
         })
         .from(users)
         .leftJoin(userProfiles, eq(users.id, userProfiles.userId))
@@ -255,9 +250,6 @@ class AnalyticsService {
           name: profile.name || 'Unknown User',
           email: profile.email,
           joinedAt: profile.createdAt.toISOString(),
-          lastActive: profile.lastActiveAt?.toISOString() || '',
-          level: profile.level || 1,
-          totalPoints: profile.totalPoints || 0,
         },
         goals: goalStats,
         engagement: engagementStats,
@@ -403,13 +395,14 @@ class AnalyticsService {
   private async getTopPerformers() {
     const result = await db
       .select({
-        userId: userProfiles.userId,
-        name: userProfiles.displayName,
-        streak: userProfiles.currentStreak,
-        points: userProfiles.totalPoints,
+        userId: users.id,
+        name: users.displayName,
+        streak: userStats.currentStreak,
+        points: userStats.totalPoints,
       })
-      .from(userProfiles)
-      .orderBy(desc(userProfiles.totalPoints))
+      .from(users)
+      .leftJoin(userStats, eq(users.id, userStats.userId))
+      .orderBy(desc(userStats.totalPoints))
       .limit(10)
 
     return result.map(user => ({
