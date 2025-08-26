@@ -30,6 +30,7 @@ interface OnboardingData {
   }
   goals: {
     selectedGoals: {
+      id: string
       title: string
       framework: string
       category: string
@@ -45,6 +46,7 @@ interface OnboardingData {
       locationImportance: 'LOW' | 'MEDIUM' | 'HIGH'
     }
   }
+  welcome?: any
 }
 
 const steps: { key: OnboardingStep; title: string; description: string }[] = [
@@ -77,7 +79,8 @@ export function OnboardingWizard() {
   const [onboardingData, setOnboardingData] = useState<OnboardingData>({
     profile: {},
     goals: { selectedGoals: [] },
-    matching: {}
+    matching: {},
+    welcome: {}
   })
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -153,7 +156,7 @@ export function OnboardingWizard() {
   const canProceed = () => {
     switch (currentStep) {
       case 'profile':
-        return onboardingData.profile.preferences?.categories.length > 0
+        return onboardingData.profile.preferences?.categories && onboardingData.profile.preferences.categories.length > 0
       case 'goals':
         return onboardingData.goals.selectedGoals.length > 0
       case 'matching':

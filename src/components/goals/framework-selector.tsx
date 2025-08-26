@@ -26,7 +26,8 @@ const frameworkIcons = {
   'OKR': Trophy,
   'ATOMIC_HABITS': Zap,
   'SPRINT_90': Calendar,
-  'MILESTONE': Milestone
+  'MILESTONE': Milestone,
+  'PROCESS_OUTCOME': CheckCircle2
 }
 
 export function FrameworkSelector({ 
