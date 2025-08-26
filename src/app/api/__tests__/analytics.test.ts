@@ -18,7 +18,7 @@ jest.mock('../../../lib/analytics/service', () => ({
   analyticsService: mockAnalyticsService,
 }))
 
-const { getServerSession } = require('next-auth')
+import { getServerSession } from 'next-auth'
 
 // Simple API functionality tests without importing the actual route
 describe('/api/analytics', () => {
