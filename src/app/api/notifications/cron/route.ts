@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { sendDailyReminder, notificationService } from '@/lib/notifications/service'
 import { db } from '@/lib/db'
-import { users, userProfiles, groupMembers } from '@/lib/db/schema'
-import { eq } from 'drizzle-orm'
+import { users, userProfiles, groupMembers, checkIns } from '@/lib/db/schema'
+import { eq, and, gte, lte, sql } from 'drizzle-orm'
 
 // This endpoint should be called by a cron service (like Vercel Cron or external scheduler)
 // POST /api/notifications/cron - Handle scheduled notification tasks
@@ -87,26 +87,34 @@ async function sendDailyReminders(): Promise<{
 
   try {
     // Get all users who have active goals and haven't checked in today
-    const users = await db
+    const usersForReminders = await db
       .select({ 
-        userId: userProfiles.userId,
-        displayName: userProfiles.displayName,
-        reminderTime: userProfiles.reminderTime
+        userId: users.id,
+        displayName: users.displayName,
+        // TODO: Add reminderTime when notification preferences are implemented
       })
-      .from(userProfiles)
-      .where(eq(userProfiles.dailyReminders, true))
+      .from(users)
+      .leftJoin(userProfiles, eq(users.id, userProfiles.userId))
+      // TODO: Add WHERE clause when notification preferences are implemented
 
-    for (const user of users) {
+    for (const user of usersForReminders) {
       try {
         // Check if user has already checked in today
         const today = new Date()
         today.setHours(0, 0, 0, 0)
+        const tomorrow = new Date(today)
+        tomorrow.setDate(tomorrow.getDate() + 1)
         
         const hasCheckedInToday = await db
-          .select({ count: 1 })
-          .from(db.select().from(db.raw('check_ins')))
-          .where(db.raw(`user_id = '${user.userId}' AND DATE(created_at) = CURRENT_DATE`))
-          .limit(1)
+          .select({ count: sql<number>`count(*)` })
+          .from(checkIns)
+          .where(
+            and(
+              eq(checkIns.userId, user.userId),
+              gte(checkIns.createdAt, today),
+              lte(checkIns.createdAt, tomorrow)
+            )
+          )
 
         if (!hasCheckedInToday.length) {
           await sendDailyReminder(user.userId)
@@ -141,15 +149,16 @@ async function sendWeeklySummaries(): Promise<{
       return { sent: 0, failed: 0 }
     }
 
-    const users = await db
+    const usersForWeeklySummary = await db
       .select({ 
-        userId: userProfiles.userId,
-        displayName: userProfiles.displayName
+        userId: users.id,
+        displayName: users.displayName
       })
-      .from(userProfiles)
-      .where(eq(userProfiles.weeklyDigest, true))
+      .from(users)
+      .leftJoin(userProfiles, eq(users.id, userProfiles.userId))
+      // TODO: Add WHERE clause when notification preferences are implemented
 
-    for (const user of users) {
+    for (const user of usersForWeeklySummary) {
       try {
         await sendWeeklySummary(user.userId)
         sent++

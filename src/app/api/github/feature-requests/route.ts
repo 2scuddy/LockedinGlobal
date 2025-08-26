@@ -104,14 +104,14 @@ export async function GET(request: NextRequest) {
         implementedIn: featureRequests.implementedIn,
         submittedAt: featureRequests.submittedAt,
         updatedAt: featureRequests.updatedAt,
-        submitterName: userProfiles.displayName,
-        submitterAvatar: users.image,
+        submitterName: users.displayName,
+        submitterAvatar: users.avatar,
       })
       .from(featureRequests)
       .leftJoin(users, eq(featureRequests.submittedBy, users.id))
       .leftJoin(userProfiles, eq(users.id, userProfiles.userId))
       .where(whereConditions.length > 0 ? and(...whereConditions) : undefined)
-      .orderBy(orderBy)
+      .orderBy(...(Array.isArray(orderBy) ? orderBy : [orderBy]))
       .limit(query.limit)
       .offset(offset)
 

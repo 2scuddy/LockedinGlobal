@@ -54,24 +54,29 @@ export async function GET(request: NextRequest) {
         
         switch (requirement.type) {
           case 'streak':
-            progress = Math.min(100, (userStats.longestStreak / requirement.value) * 100)
-            nextMilestone = requirement.value
+            progress = Math.min(100, (userStats.longestStreak / requirement.threshold) * 100)
+            nextMilestone = requirement.threshold
             break
           case 'goals_completed':
-            progress = Math.min(100, (userStats.goalsCompleted / requirement.value) * 100)
-            nextMilestone = requirement.value
+            progress = Math.min(100, (userStats.goalsCompleted / requirement.threshold) * 100)
+            nextMilestone = requirement.threshold
             break
           case 'tasks_completed':
-            progress = Math.min(100, (userStats.tasksCompleted / requirement.value) * 100)
-            nextMilestone = requirement.value
+            progress = Math.min(100, (userStats.tasksCompleted / requirement.threshold) * 100)
+            nextMilestone = requirement.threshold
             break
           case 'check_ins':
-            progress = Math.min(100, (userStats.checkInsCount / requirement.value) * 100)
-            nextMilestone = requirement.value
+            progress = Math.min(100, (userStats.checkInsCount / requirement.threshold) * 100)
+            nextMilestone = requirement.threshold
             break
-          case 'challenges_won':
-            progress = Math.min(100, (userStats.challengesWon / requirement.value) * 100)
-            nextMilestone = requirement.value
+          case 'community_help':
+            // TODO: Add helpedOthers property to UserStats when community help is implemented
+            progress = Math.min(100, (0 / requirement.threshold) * 100) // Default to 0 for now
+            nextMilestone = requirement.threshold
+            break
+          case 'special':
+            progress = 100 // Special badges are manually granted
+            nextMilestone = requirement.threshold
             break
           default:
             progress = 0
@@ -81,7 +86,7 @@ export async function GET(request: NextRequest) {
       return {
         ...badge,
         isEarned,
-        earnedAt: earnedData?.earnedAt,
+        earnedAt: earnedData?.unlockedAt,
         progress: isEarned ? 100 : progress,
         nextMilestone: isEarned ? undefined : nextMilestone
       }

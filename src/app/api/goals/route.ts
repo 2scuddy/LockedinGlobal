@@ -91,7 +91,9 @@ export async function POST(request: NextRequest) {
         description: validatedData.description,
         targetDate: new Date(validatedData.targetDate),
         priority: validatedData.priority,
-        frameworkData: validatedData.frameworkData ? JSON.stringify(validatedData.frameworkData) : null,
+        progressCurrent: '0',
+        progressTarget: '100',
+        progressUnit: 'percent',
         status: 'ACTIVE',
       })
       .returning()
