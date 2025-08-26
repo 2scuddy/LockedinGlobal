@@ -57,15 +57,16 @@ export function BadgeCollection({ userId, className }: BadgeCollectionProps) {
         setBadges(data.badges)
       } else {
         // Mock data for demonstration
-        const mockBadges: UserBadge[] = BADGE_DEFINITIONS.map((badge, index) => ({
+        const mockBadges = Object.values(BADGE_DEFINITIONS).flat().map((badge, index) => ({
           ...badge,
+          requirements: [{ type: badge.criteria.type, value: badge.criteria.threshold }], // Convert criteria to requirements format
           isEarned: index < 5, // First 5 badges are earned
           earnedAt: index < 5 ? new Date(Date.now() - (index * 7 * 24 * 60 * 60 * 1000)) : undefined,
           progress: index < 5 ? 100 : Math.random() * 80,
-          nextMilestone: index >= 5 ? badge.requirements[0]?.value : undefined
+          nextMilestone: index >= 5 ? badge.criteria.threshold : undefined
         }))
         
-        setBadges(mockBadges)
+        setBadges(mockBadges as UserBadge[])
       }
     } catch (error) {
       console.error('Error loading badges:', error)
@@ -107,7 +108,7 @@ export function BadgeCollection({ userId, className }: BadgeCollectionProps) {
     }
   }
 
-  const categories = ['all', ...Array.from(new Set(BADGE_DEFINITIONS.map(b => b.category)))]
+  const categories = ['all', ...Array.from(new Set(Object.values(BADGE_DEFINITIONS).flat().map(b => b.category)))]
   const filteredBadges = selectedCategory === 'all' 
     ? badges 
     : badges.filter(b => b.category === selectedCategory)
