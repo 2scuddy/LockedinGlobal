@@ -181,7 +181,7 @@ export function calculateStreak(checkIns: any[]): StreakData {
 
   // Calculate current streak
   let currentStreak = 0
-  const streakDates: Date[] = []
+  let streakDates: Date[] = []
   
   if (!streakBroken) {
     // Group check-ins by date and count consecutive days

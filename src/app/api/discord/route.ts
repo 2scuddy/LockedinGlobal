@@ -129,7 +129,7 @@ export async function POST(request: NextRequest) {
           .where(and(
             eq(groupMembers.groupId, validatedData.groupId),
             eq(groupMembers.userId, session.user.id),
-            eq(groupMembers.role, 'ADMIN')
+            eq(groupMembers.role, 'LEADER')
           ))
           .limit(1)
 
@@ -296,7 +296,7 @@ export async function POST(request: NextRequest) {
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Invalid request data', details: error.errors },
+        { error: 'Invalid request data', details: error.issues },
         { status: 400 }
       )
     }
@@ -336,7 +336,7 @@ export async function PUT(request: NextRequest) {
       .where(and(
         eq(groupMembers.groupId, groupId),
         eq(groupMembers.userId, session.user.id),
-        eq(groupMembers.role, 'ADMIN')
+        eq(groupMembers.role, 'LEADER')
       ))
       .limit(1)
 
@@ -351,7 +351,7 @@ export async function PUT(request: NextRequest) {
     await db
       .update(groups)
       .set({
-        discordSettings: JSON.stringify(settings),
+        discordChannelId: settings.channelId || null,
         updatedAt: new Date(),
       })
       .where(eq(groups.id, groupId))
@@ -397,7 +397,7 @@ export async function DELETE(request: NextRequest) {
       .where(and(
         eq(groupMembers.groupId, groupId),
         eq(groupMembers.userId, session.user.id),
-        eq(groupMembers.role, 'ADMIN')
+        eq(groupMembers.role, 'LEADER')
       ))
       .limit(1)
 
@@ -413,7 +413,6 @@ export async function DELETE(request: NextRequest) {
       .update(groups)
       .set({
         discordChannelId: null,
-        discordSettings: null,
         updatedAt: new Date(),
       })
       .where(eq(groups.id, groupId))

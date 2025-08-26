@@ -146,7 +146,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { 
           error: 'Invalid vote data',
-          details: error.errors
+          details: error.issues
         },
         { status: 400 }
       )

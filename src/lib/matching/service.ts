@@ -294,7 +294,7 @@ export async function createMatchedGroup(
     const memberInserts = allMemberIds.map(userId => ({
       groupId: newGroup.id,
       userId,
-      role: userId === creatorUserId ? 'ADMIN' as const : 'MEMBER' as const,
+      role: userId === creatorUserId ? 'LEADER' as const : 'MEMBER' as const,
       status: 'ACTIVE' as const,
     }))
 

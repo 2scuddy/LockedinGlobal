@@ -108,13 +108,15 @@ export async function POST(request: NextRequest) {
       const challengeId = await createGroupChallenge(
         validatedData.groupId,
         session.user.id,
-        validatedData.title,
-        validatedData.description,
-        validatedData.type,
-        new Date(validatedData.startDate),
-        new Date(validatedData.endDate),
-        validatedData.targetValue,
-        validatedData.rules
+        {
+          title: validatedData.title,
+          description: validatedData.description,
+          type: validatedData.type,
+          startDate: new Date(validatedData.startDate),
+          endDate: new Date(validatedData.endDate),
+          targetValue: validatedData.targetValue || 1,
+          prize: validatedData.rules
+        }
       )
 
       return NextResponse.json({
@@ -150,7 +152,7 @@ export async function POST(request: NextRequest) {
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Invalid request data', details: error.errors },
+        { error: 'Invalid request data', details: error.issues },
         { status: 400 }
       )
     }
@@ -179,8 +181,7 @@ export async function PUT(request: NextRequest) {
     const success = await updateChallengeProgress(
       validatedData.challengeId,
       session.user.id,
-      validatedData.progressValue,
-      validatedData.notes
+      validatedData.progressValue
     )
 
     if (!success) {
@@ -199,7 +200,7 @@ export async function PUT(request: NextRequest) {
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Invalid request data', details: error.errors },
+        { error: 'Invalid request data', details: error.issues },
         { status: 400 }
       )
     }

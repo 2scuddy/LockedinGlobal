@@ -165,7 +165,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(
         { 
           error: 'Invalid query parameters',
-          details: error.errors
+          details: error.issues
         },
         { status: 400 }
       )
@@ -284,7 +284,7 @@ View and vote on this request: [Feature Request #${newRequest.id}](${process.env
       return NextResponse.json(
         { 
           error: 'Invalid request data',
-          details: error.errors
+          details: error.issues
         },
         { status: 400 }
       )

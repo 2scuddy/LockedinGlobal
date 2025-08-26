@@ -41,15 +41,16 @@ export async function GET(request: NextRequest) {
     const userStats = await getUserStatsDetailed(userId)
 
     // Combine badge definitions with user progress
-    const badges = BADGE_DEFINITIONS.map(badge => {
+    const allBadges = Object.values(BADGE_DEFINITIONS).flat()
+    const badges = allBadges.map(badge => {
       const isEarned = earnedBadgeIds.has(badge.id)
       const earnedData = earnedBadges.find(b => b.badgeId === badge.id)
       
       let progress = 0
       let nextMilestone = 0
 
-      if (!isEarned && userStats && badge.requirements.length > 0) {
-        const requirement = badge.requirements[0] // Use first requirement for progress
+      if (!isEarned && userStats && badge.criteria) {
+        const requirement = badge.criteria // Use criteria for progress
         
         switch (requirement.type) {
           case 'streak':

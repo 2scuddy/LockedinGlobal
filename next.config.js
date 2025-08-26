@@ -1,5 +1,16 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // ESLint configuration for deployment
+  eslint: {
+    // Allow production builds to succeed with warnings
+    ignoreDuringBuilds: false,
+  },
+  
+  // TypeScript configuration
+  typescript: {
+    // Ignore type errors during production builds
+    ignoreBuildErrors: false,
+  },
   // Environment variables
   env: {
     DATABASE_URL: process.env.DATABASE_URL,

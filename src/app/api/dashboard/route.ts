@@ -10,6 +10,7 @@ import {
   groups, 
   userProfiles,
   users,
+  userStats,
   userBadges,
   milestones
 } from '@/lib/db/schema'
@@ -83,14 +84,17 @@ export async function GET(request: NextRequest) {
     // Get user profile and stats
     const userProfile = await db
       .select({
-        displayName: userProfiles.displayName,
-        avatar: userProfiles.avatar,
-        level: userProfiles.level,
-        totalPoints: userProfiles.totalPoints,
-        currentStreak: userProfiles.currentStreak,
+        displayName: users.displayName,
+        avatar: users.avatar,
+        bio: userProfiles.bio,
+        level: sql<number>`COALESCE(user_stats.level, 1)`,
+        totalPoints: sql<number>`COALESCE(user_stats.total_points, 0)`,
+        currentStreak: sql<number>`COALESCE(user_stats.current_streak, 0)`,
       })
-      .from(userProfiles)
-      .where(eq(userProfiles.userId, userId))
+      .from(users)
+      .leftJoin(userProfiles, eq(users.id, userProfiles.userId))
+      .leftJoin(userStats, eq(users.id, userStats.userId))
+      .where(eq(users.id, userId))
       .limit(1)
 
     if (!userProfile.length) {
@@ -181,11 +185,11 @@ export async function GET(request: NextRequest) {
           content: checkIns.content,
           createdAt: checkIns.createdAt,
           groupId: checkIns.groupId,
-          userName: userProfiles.displayName,
+          userName: users.displayName,
           groupName: groups.name,
         })
         .from(checkIns)
-        .innerJoin(userProfiles, eq(checkIns.userId, userProfiles.userId))
+        .innerJoin(users, eq(checkIns.userId, users.id))
         .leftJoin(groups, eq(checkIns.groupId, groups.id))
         .where(and(
           sql`${checkIns.groupId} IN (SELECT group_id FROM group_members WHERE user_id = ${userId})`,
@@ -199,11 +203,11 @@ export async function GET(request: NextRequest) {
         .select({
           id: userBadges.id,
           badgeId: userBadges.badgeId,
-          earnedAt: userBadges.earnedAt,
+          earnedAt: userBadges.unlockedAt,
         })
         .from(userBadges)
         .where(eq(userBadges.userId, userId))
-        .orderBy(desc(userBadges.earnedAt))
+        .orderBy(desc(userBadges.unlockedAt))
         .limit(5),
 
       // Weekly stats
