@@ -72,11 +72,20 @@ export async function POST(request: NextRequest) {
     // Use filtered content if moderation suggested improvements
     const finalContent = moderationResult.filteredContent || validatedData.content
 
+    // Convert mood string to number
+    const moodNumber = validatedData.mood ? {
+      'EXCELLENT': 5,
+      'GOOD': 4,
+      'OKAY': 3,
+      'STRUGGLING': 2,
+      'DIFFICULT': 1
+    }[validatedData.mood] : undefined
+
     const checkInId = await recordCheckIn(
       session.user.id,
       validatedData.goalId,
       finalContent,
-      validatedData.mood,
+      moodNumber,
       validatedData.progressNotes,
       validatedData.groupId
     )

@@ -112,7 +112,7 @@ async function seed() {
         icon: 'heart',
         rarity: 'UNCOMMON' as const,
         criteria: {
-          type: 'COMMUNITY' as const,
+          type: 'COMMUNITY_HELP' as const,
           threshold: 10,
         },
       },
@@ -139,6 +139,7 @@ async function seed() {
         description: 'Check in every day for 30 days straight',
         type: 'GLOBAL' as const,
         category: 'PERSONAL_DEVELOPMENT' as const,
+        targetValue: 30,
         startDate: new Date('2024-03-01'),
         endDate: new Date('2024-03-31'),
         status: 'ACTIVE' as const,
@@ -148,6 +149,7 @@ async function seed() {
         description: 'Complete 20 workouts in February',
         type: 'GLOBAL' as const,
         category: 'FITNESS_HEALTH' as const,
+        targetValue: 20,
         startDate: new Date('2024-02-01'),
         endDate: new Date('2024-02-29'),
         status: 'COMPLETED' as const,
@@ -157,6 +159,7 @@ async function seed() {
         description: 'Dedicate 1 hour daily to learning a new skill',
         type: 'GLOBAL' as const,
         category: 'EDUCATION' as const,
+        targetValue: 30,
         startDate: new Date('2024-03-15'),
         endDate: new Date('2024-04-15'),
         status: 'UPCOMING' as const,
@@ -171,7 +174,7 @@ async function seed() {
       email: 'demo@communitygoals.com',
       username: 'demo_user',
       displayName: 'Demo User',
-      emailVerified: true,
+      emailVerified: new Date(),
     }).returning()
 
     // Create demo user profile

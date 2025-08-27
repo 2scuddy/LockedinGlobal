@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, Suspense } from "react"
 import { useSession } from "next-auth/react"
 import { useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -30,7 +30,8 @@ interface Goal {
   targetDate: string
 }
 
-export default function ProgressPage() {
+// Create a separate component for the content that uses useSearchParams
+function ProgressContent() {
   const { data: session } = useSession()
   const searchParams = useSearchParams()
   const goalIdFromParams = searchParams?.get('goalId')
@@ -497,5 +498,46 @@ export default function ProgressPage() {
       )}
       </div>
     </div>
+  )
+}
+
+// Create a loading component for the Suspense fallback
+function ProgressLoading() {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-background to-primary/5">
+      <div className="container py-8">
+        <div className="space-y-8">
+          <div className="text-center">
+            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
+              <RefreshCw className="h-8 w-8 animate-spin text-primary" />
+            </div>
+            <h2 className="text-2xl font-bold mb-2">Loading Your Progress</h2>
+            <p className="text-muted-foreground text-lg">Gathering your latest achievements...</p>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3].map((i) => (
+              <Card key={i} className="modern-card animate-pulse">
+                <CardContent className="p-6">
+                  <div className="space-y-4">
+                    <div className="h-6 bg-muted rounded w-3/4"></div>
+                    <div className="h-4 bg-muted rounded w-1/2"></div>
+                    <div className="h-20 bg-muted rounded"></div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default function ProgressPage() {
+  return (
+    <Suspense fallback={<ProgressLoading />}>
+      <ProgressContent />
+    </Suspense>
   )
 }

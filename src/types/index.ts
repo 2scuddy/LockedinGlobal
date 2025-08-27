@@ -28,9 +28,16 @@ export interface UserProfile {
 
 export interface UserStats {
   totalPoints: number
+  experiencePoints: number
+  level: number
   currentStreak: number
   bestStreak: number
+  longestStreak: number
   goalsCompleted: number
+  tasksCompleted: number
+  checkInsTotal: number
+  challengesWon: number
+  helpfulVotes: number
   badgesEarned: Badge[]
   joinDate: Date
 }
@@ -101,6 +108,26 @@ export interface Milestone {
   reward?: string
   createdAt: Date
   completedAt?: Date
+}
+
+export interface MilestoneProgress {
+  id: string
+  title: string
+  description?: string
+  targetDate: Date
+  completedDate?: Date
+  status: 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'OVERDUE'
+  progress: number
+}
+
+export interface TaskProgress {
+  id: string
+  title: string
+  description?: string
+  dueDate?: Date
+  completedDate?: Date
+  status: 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'OVERDUE'
+  priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
 }
 
 // Group and Community Types
@@ -187,6 +214,16 @@ export interface Comment {
   updatedAt?: Date
 }
 
+export interface PostComment {
+  id: string
+  userId: string
+  userName: string
+  content: string
+  createdAt: Date
+  parentId?: string // for reply threads
+  replies: PostComment[]
+}
+
 // Gamification Types
 export interface Badge {
   id: string
@@ -199,7 +236,7 @@ export interface Badge {
 }
 
 export interface BadgeCriteria {
-  type: 'STREAK' | 'GOALS_COMPLETED' | 'POINTS' | 'COMMUNITY' | 'SPECIAL'
+  type: 'STREAK' | 'GOALS_COMPLETED' | 'TASKS_COMPLETED' | 'CHECK_INS' | 'CHALLENGES_WON' | 'POINTS' | 'COMMUNITY_HELP' | 'SPECIAL'
   threshold: number
   category?: GoalCategory
 }

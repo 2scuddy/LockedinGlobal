@@ -410,9 +410,9 @@ class DiscordService {
   }
 
   /**
-   * Private helper methods
+   * Public helper methods
    */
-  private async sendMessage(channelId: string, message: DiscordWebhookMessage): Promise<boolean> {
+  async sendMessage(channelId: string, message: DiscordWebhookMessage): Promise<boolean> {
     try {
       const response = await fetch(`${this.baseURL}/channels/${channelId}/messages`, {
         method: 'POST',

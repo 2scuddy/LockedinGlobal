@@ -7,7 +7,7 @@ import { z } from 'zod'
 const AddReactionSchema = z.object({
   referenceId: z.string().min(1, 'Reference ID is required'),
   referenceType: z.enum(['check_in', 'comment', 'challenge']),
-  reactionType: z.string().min(1, 'Reaction type is required'), // emoji or reaction name
+  reactionType: z.enum(['LIKE', 'LOVE', 'CELEBRATE', 'SUPPORT', 'FIRE']),
 })
 
 const RemoveReactionSchema = z.object({

@@ -8,7 +8,8 @@ export const mockSession = {
     id: 'test-user-id',
     email: 'test@example.com',
     name: 'Test User',
-    image: 'https://example.com/avatar.jpg'
+    image: 'https://example.com/avatar.jpg',
+    username: 'testuser'
   },
   expires: '2024-12-31T23:59:59.999Z'
 }
@@ -119,13 +120,20 @@ export const createMockCheckIn = (overrides = {}) => ({
   goalId: 'goal-1',
   groupId: 'group-1',
   content: 'Making great progress on my fitness goals!',
-  mood: 'GOOD',
+  mood: 4,
   progressNotes: 'Completed 30-minute workout',
   createdAt: new Date('2024-01-15'),
   ...overrides
 })
 
-export const createMockAnalytics = (overrides = {}) => ({
+export const createMockAnalytics = (overrides: {
+  users?: Record<string, any>;
+  goals?: Record<string, any>;
+  engagement?: Record<string, any>;
+  groups?: Record<string, any>;
+  challenges?: Record<string, any>;
+  notifications?: Record<string, any>;
+} = {}) => ({
   users: {
     total: 100,
     newThisWeek: 15,

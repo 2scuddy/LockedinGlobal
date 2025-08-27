@@ -19,7 +19,7 @@ interface AIBreakdownResponse {
     title: string
     description: string
     estimatedTime: number
-    priority: 'LOW' | 'MEDIUM' | 'HIGH'
+    priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
     dueDate?: string
     category: string
   }[]
@@ -134,7 +134,7 @@ export async function generateGoalBreakdown(
         title: task.title,
         description: task.description,
         estimatedTime: 60, // Default estimate
-        priority: task.priority,
+        priority: task.priority === 'CRITICAL' ? 'HIGH' : task.priority,
         dueDate: task.dueDate,
         category: 'execution'
       })),

@@ -20,10 +20,13 @@ jest.mock('../../../lib/analytics/service', () => ({
 
 import { getServerSession } from 'next-auth'
 
+const mockedGetServerSession = getServerSession as jest.Mock
+
 // Simple API functionality tests without importing the actual route
 describe('/api/analytics', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockedGetServerSession.mockClear()
   })
 
   describe('Analytics Service Integration', () => {
@@ -83,7 +86,7 @@ describe('/api/analytics', () => {
 
   describe('Authentication Mocking', () => {
     it('should mock authenticated session', () => {
-      getServerSession.mockResolvedValue({
+      mockedGetServerSession.mockResolvedValue({
         user: { id: 'test-user-id', email: 'test@example.com' }
       })
 
@@ -91,7 +94,7 @@ describe('/api/analytics', () => {
     })
 
     it('should mock unauthenticated session', () => {
-      getServerSession.mockResolvedValue(null)
+      mockedGetServerSession.mockResolvedValue(null)
 
       expect(getServerSession).toBeDefined()
     })

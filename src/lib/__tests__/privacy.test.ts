@@ -1,48 +1,23 @@
 import { privacyDataService } from '../privacy/service'
-import { privacyDataService } from '../privacy/service'
 import { db } from '../db'
 
 // Mock the database with proper chain behavior like in analytics test
-jest.mock('../db', () => {
-  const createMockQuery = () => {
-    const mockChain = {
-      select: jest.fn(),
-      from: jest.fn(),
-      where: jest.fn(),
-      insert: jest.fn(),
-      update: jest.fn(),
-      delete: jest.fn(),
-      set: jest.fn(),
-      values: jest.fn(),
-      returning: jest.fn(),
-      leftJoin: jest.fn(),
-      orderBy: jest.fn(),
-      limit: jest.fn(),
-    }
-    
-    // Make most methods return the chain
-    mockChain.select.mockReturnValue(mockChain)
-    mockChain.from.mockReturnValue(mockChain)
-    mockChain.where.mockReturnValue(mockChain)
-    mockChain.insert.mockReturnValue(mockChain)
-    mockChain.update.mockReturnValue(mockChain)
-    mockChain.delete.mockReturnValue(mockChain)
-    mockChain.set.mockReturnValue(mockChain)
-    mockChain.values.mockReturnValue(mockChain)
-    mockChain.returning.mockReturnValue(mockChain)
-    mockChain.leftJoin.mockReturnValue(mockChain)
-    mockChain.orderBy.mockReturnValue(mockChain)
-    
-    // Terminal methods return promises
-    mockChain.limit.mockResolvedValue([])
-    
-    return mockChain
-  }
-  
-  return {
-    db: createMockQuery()
-  }
-})
+jest.mock('../db', () => ({
+  db: {
+    select: jest.fn().mockReturnThis(),
+    from: jest.fn().mockReturnThis(),
+    where: jest.fn().mockReturnThis(),
+    insert: jest.fn().mockReturnThis(),
+    update: jest.fn().mockReturnThis(),
+    delete: jest.fn().mockReturnThis(),
+    set: jest.fn().mockReturnThis(),
+    values: jest.fn().mockReturnThis(),
+    returning: jest.fn().mockReturnThis(),
+    leftJoin: jest.fn().mockReturnThis(),
+    orderBy: jest.fn().mockReturnThis(),
+    limit: jest.fn().mockResolvedValue([]),
+  },
+}))
 
 // Mock crypto for token generation
 Object.defineProperty(global, 'crypto', {
@@ -188,12 +163,12 @@ describe('PrivacyDataService', () => {
 
       const result = await privacyDataService.exportUserData(mockUserId, 'JSON')
 
-      expect(result).toHaveProperty('exportDate')
-      expect(result).toHaveProperty('userData')
-      expect(result.format).toBe('JSON')
-      expect(result.userData).toHaveProperty('profile')
-      expect(result.userData).toHaveProperty('goals')
-      expect(result.userData).toHaveProperty('checkIns')
+      expect(result).toHaveProperty('exportMetadata')
+      expect(result.exportMetadata.format).toBe('JSON')
+      expect(result).toHaveProperty('profile')
+      expect(result).toHaveProperty('goals')
+      expect(result).toHaveProperty('activity')
+      expect(result.activity.checkIns).toEqual(mockUserData.checkIns)
     })
 
     it('should handle different export formats', async () => {
@@ -209,10 +184,10 @@ describe('PrivacyDataService', () => {
       jest.spyOn(db, 'select').mockReturnValue(mockDb as any)
 
       const csvResult = await privacyDataService.exportUserData(mockUserId, 'CSV')
-      expect(csvResult.format).toBe('CSV')
+      expect(csvResult.exportMetadata.format).toBe('CSV')
 
       const pdfResult = await privacyDataService.exportUserData(mockUserId, 'PDF')
-      expect(pdfResult.format).toBe('PDF')
+      expect(pdfResult.exportMetadata.format).toBe('PDF')
     })
   })
 
@@ -339,7 +314,7 @@ describe('PrivacyDataService', () => {
 
   describe('getPrivacyCompliance', () => {
     it('should return GDPR compliance information', async () => {
-      const mockComplianceData = [
+      const mockComplianceData: any[] = [
         {
           userId: mockUserId,
           profileVisibility: 'GROUP',
@@ -351,14 +326,12 @@ describe('PrivacyDataService', () => {
         }
       ]
 
-      const mockDb = {
-        from: jest.fn().mockReturnValue({
-          where: jest.fn().mockResolvedValue(mockComplianceData),
-          leftJoin: jest.fn().mockReturnThis(),
-        })
-      }
-      
-      jest.spyOn(db, 'select').mockReturnValue(mockDb as any)
+      ;(db.select as jest.Mock).mockImplementation(() => ({
+        from: () => ({
+          where: () => Promise.resolve(mockComplianceData),
+          leftJoin: () => this,
+        }),
+      }))
 
       const result = await privacyDataService.getPrivacyCompliance(mockUserId)
 

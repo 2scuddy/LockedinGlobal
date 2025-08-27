@@ -275,13 +275,14 @@ export function calculatePoints(
       return DEFAULT_POINT_SYSTEM.checkIn + streakBonus
     
     case 'task_completed':
-      const priorityMultiplier = {
+      const priorityMultiplier: Record<string, number> = {
         'LOW': 0.5,
         'MEDIUM': 1.0,
         'HIGH': 1.5,
         'CRITICAL': 2.0
-      }[data.priority || 'MEDIUM'] || 1.0
-      return Math.round(DEFAULT_POINT_SYSTEM.taskComplete * priorityMultiplier)
+      }
+      const priority = data.priority || 'MEDIUM'
+      return Math.round(DEFAULT_POINT_SYSTEM.taskComplete * (priorityMultiplier[priority] || 1.0))
     
     case 'milestone_completed':
       return DEFAULT_POINT_SYSTEM.milestoneComplete
@@ -332,7 +333,7 @@ export async function checkForNewBadges(
         let qualifies = false
         const criteria = badge.criteria
         
-        switch (criteria.type) {
+        switch (criteria.type as string) {
           case 'streak':
             qualifies = (userStats.currentStreak || 0) >= criteria.threshold ||
                        (userStats.longestStreak || 0) >= criteria.threshold
@@ -553,7 +554,7 @@ export async function awardBadge(userId: string, badgeId: string): Promise<boole
       .values({
         userId,
         badgeId,
-        earnedAt: new Date(),
+        unlockedAt: new Date(),
       })
 
     // Award badge points
@@ -711,12 +712,13 @@ export async function processGamificationAction(
       
       case 'task_complete':
         const taskPriority = metadata?.priority || 'MEDIUM'
-        const multiplier = {
+        const multiplierMap: Record<string, number> = {
           'LOW': 0.5,
           'MEDIUM': 1.0,
           'HIGH': 1.5,
           'CRITICAL': 2.0
-        }[taskPriority] || 1.0
+        }
+        const multiplier = multiplierMap[taskPriority] || 1.0
         pointsAwarded = calculateActionPoints('taskComplete', multiplier)
         break
       

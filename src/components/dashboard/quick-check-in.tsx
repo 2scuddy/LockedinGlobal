@@ -47,15 +47,15 @@ export function QuickCheckIn({ goals = [], onCheckIn }: QuickCheckInProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [selectedGoal, setSelectedGoal] = useState<string>('')
   const [content, setContent] = useState('')
-  const [mood, setMood] = useState<'EXCELLENT' | 'GOOD' | 'OKAY' | 'STRUGGLING' | 'DIFFICULT' | ''>('')
+  const [mood, setMood] = useState<number | null>(null)
   const [loading, setLoading] = useState(false)
 
   const moodOptions = [
-    { value: 'EXCELLENT', label: 'Excellent', icon: '🤩', color: 'text-green-600' },
-    { value: 'GOOD', label: 'Good', icon: '😊', color: 'text-blue-600' },
-    { value: 'OKAY', label: 'Okay', icon: '😐', color: 'text-yellow-600' },
-    { value: 'STRUGGLING', label: 'Struggling', icon: '😕', color: 'text-orange-600' },
-    { value: 'DIFFICULT', label: 'Difficult', icon: '😞', color: 'text-red-600' },
+    { value: 5, label: 'Excellent', icon: '🤩', color: 'text-green-600' },
+    { value: 4, label: 'Good', icon: '😊', color: 'text-blue-600' },
+    { value: 3, label: 'Okay', icon: '😐', color: 'text-yellow-600' },
+    { value: 2, label: 'Struggling', icon: '😕', color: 'text-orange-600' },
+    { value: 1, label: 'Difficult', icon: '😞', color: 'text-red-600' },
   ]
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -81,7 +81,7 @@ export function QuickCheckIn({ goals = [], onCheckIn }: QuickCheckInProps) {
         
         // Reset form
         setContent('')
-        setMood('')
+        setMood(null)
         setSelectedGoal('')
         setIsOpen(false)
         
@@ -168,7 +168,7 @@ export function QuickCheckIn({ goals = [], onCheckIn }: QuickCheckInProps) {
                 <button
                   key={option.value}
                   type="button"
-                  onClick={() => setMood(option.value as any)}
+                  onClick={() => setMood(option.value)}
                   className={`p-2 rounded-lg border transition-all text-center ${
                     mood === option.value 
                       ? 'border-blue-500 bg-blue-50' 

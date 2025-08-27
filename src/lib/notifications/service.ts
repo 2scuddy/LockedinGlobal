@@ -84,12 +84,9 @@ class NotificationService {
           title,
           message,
           type,
-          category,
           actionUrl: options?.actionUrl,
-          imageUrl: options?.imageUrl,
-          data: options?.data ? JSON.stringify(options.data) : null,
+          data: options?.data || {},
           read: false,
-          expiresAt: options?.expiresAt,
           createdAt: new Date(),
         })
         .returning()
@@ -102,11 +99,9 @@ class NotificationService {
         type,
         category,
         actionUrl: options?.actionUrl,
-        imageUrl: options?.imageUrl,
         data: options?.data,
         read: false,
         createdAt: notification.createdAt,
-        expiresAt: options?.expiresAt,
         userId
       })
 
@@ -150,10 +145,6 @@ class NotificationService {
       if (options?.types?.length) {
         whereConditions.push(inArray(notifications.type, options.types))
       }
-      
-      if (options?.categories?.length) {
-        whereConditions.push(inArray(notifications.category, options.categories))
-      }
 
       // Add expiration filter
       whereConditions.push(
@@ -174,13 +165,11 @@ class NotificationService {
         title: notification.title,
         message: notification.message,
         type: notification.type as NotificationType,
-        category: notification.category as NotificationCategory,
-        data: notification.data ? JSON.parse(notification.data) : undefined,
+        category: this.getNotificationCategory(notification.type as NotificationType),
+        data: notification.data || undefined,
         read: notification.read,
-        actionUrl: notification.actionUrl,
-        imageUrl: notification.imageUrl,
+        actionUrl: notification.actionUrl || undefined,
         createdAt: notification.createdAt,
-        expiresAt: notification.expiresAt,
       }))
     } catch (error) {
       console.error('Error getting user notifications:', error)
@@ -195,7 +184,7 @@ class NotificationService {
     try {
       await db
         .update(notifications)
-        .set({ read: true, updatedAt: new Date() })
+        .set({ read: true })
         .where(and(
           eq(notifications.id, notificationId),
           eq(notifications.userId, userId)
@@ -215,7 +204,7 @@ class NotificationService {
     try {
       await db
         .update(notifications)
-        .set({ read: true, updatedAt: new Date() })
+        .set({ read: true })
         .where(and(
           eq(notifications.userId, userId),
           eq(notifications.read, false)

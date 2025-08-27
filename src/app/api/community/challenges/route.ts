@@ -16,11 +16,10 @@ const CreateChallengeSchema = z.object({
   groupId: z.string().min(1, 'Group ID is required'),
   title: z.string().min(1, 'Challenge title is required').max(100, 'Title too long'),
   description: z.string().max(500, 'Description too long'),
-  type: z.enum(['STREAK', 'GOAL_COMPLETION', 'CHECK_IN_COUNT', 'CUSTOM']),
+  type: z.enum(['INDIVIDUAL', 'GROUP', 'GLOBAL']),
+  targetValue: z.number().min(1, 'Target value must be at least 1'),
   startDate: z.string().min(1, 'Start date is required'),
   endDate: z.string().min(1, 'End date is required'),
-  targetValue: z.number().positive().optional(),
-  rules: z.string().max(1000, 'Rules too long').optional(),
 })
 
 const JoinChallengeSchema = z.object({
@@ -112,10 +111,9 @@ export async function POST(request: NextRequest) {
           title: validatedData.title,
           description: validatedData.description,
           type: validatedData.type,
+          targetValue: validatedData.targetValue,
           startDate: new Date(validatedData.startDate),
           endDate: new Date(validatedData.endDate),
-          targetValue: validatedData.targetValue || 1,
-          prize: validatedData.rules
         }
       )
 

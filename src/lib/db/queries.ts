@@ -6,6 +6,7 @@ import {
   userStats, 
   goals, 
   tasks, 
+  milestones,
   checkIns, 
   groups, 
   groupMembers, 
@@ -13,13 +14,8 @@ import {
   userBadges,
   challenges,
   challengeParticipants,
-  type User,
-  type Goal,
-  type CheckIn,
-  type Group,
-  type Challenge,
 } from './schema'
-import type { GoalCategory, GoalStatus, GoalFramework } from '@/types'
+import type { User, Goal, CheckIn, Group, Challenge, GoalCategory, GoalStatus, GoalFramework } from '@/types'
 
 // User queries
 export async function createUser(data: {
@@ -124,6 +120,7 @@ export async function createGoal(data: {
 }) {
   const [goal] = await db.insert(goals).values({
     ...data,
+    progressTarget: data.progressTarget.toString(),
     visibility: data.visibility || 'GROUP'
   }).returning()
   return goal

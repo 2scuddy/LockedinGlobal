@@ -33,7 +33,7 @@ const reactionEmojis = {
   'LOVE': { icon: Heart, emoji: '❤️', label: 'Love' },
   'CELEBRATE': { icon: PartyPopper, emoji: '🎉', label: 'Celebrate' },
   'SUPPORT': { icon: HandHeart, emoji: '🤝', label: 'Support' },
-  'MOTIVATE': { icon: Zap, emoji: '💪', label: 'Motivate' },
+  'FIRE': { icon: Zap, emoji: '🔥', label: 'Fire' },
 }
 
 export function AccountabilityWall({ groupId, className }: AccountabilityWallProps) {
@@ -66,12 +66,12 @@ export function AccountabilityWall({ groupId, className }: AccountabilityWallPro
             goalId: 'goal-1',
             goalTitle: 'Complete Marathon Training',
             content: 'Completed my 10K run this morning! Feeling stronger every day. The weather was perfect and I managed to beat my personal record by 2 minutes. Ready to tackle the longer distances next week! 🏃‍♀️',
-            mood: 'EXCELLENT',
+            mood: 5,
             progressNotes: 'Distance: 10K, Time: 52:30, Average pace: 5:15/km',
             createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
             reactions: [
               { id: '1', userId: 'user-2', userName: 'Mike Chen', type: 'CELEBRATE', createdAt: new Date() },
-              { id: '2', userId: 'user-3', userName: 'Emma Davis', type: 'MOTIVATE', createdAt: new Date() }
+              { id: '2', userId: 'user-3', userName: 'Emma Davis', type: 'FIRE', createdAt: new Date() }
             ],
             comments: [
               {
@@ -83,7 +83,7 @@ export function AccountabilityWall({ groupId, className }: AccountabilityWallPro
                 replies: []
               }
             ],
-            reactionCounts: { 'CELEBRATE': 1, 'MOTIVATE': 1 }
+            reactionCounts: { 'CELEBRATE': 1, 'FIRE': 1 }
           },
           {
             id: 'post-2',
@@ -93,7 +93,7 @@ export function AccountabilityWall({ groupId, className }: AccountabilityWallPro
             goalId: 'goal-2',
             goalTitle: 'Launch Online Course',
             content: 'Recorded 3 more video lessons today. It\'s challenging to stay consistent with the recording schedule, but seeing the course come together is incredibly motivating!',
-            mood: 'GOOD',
+            mood: 4,
             createdAt: new Date(Date.now() - 4 * 60 * 60 * 1000),
             reactions: [
               { id: '3', userId: 'user-1', userName: 'Sarah Johnson', type: 'SUPPORT', createdAt: new Date() }
@@ -204,25 +204,36 @@ export function AccountabilityWall({ groupId, className }: AccountabilityWallPro
     }
   }
 
-  const getMoodColor = (mood?: string) => {
+  const getMoodColor = (mood?: number | null) => {
     switch (mood) {
-      case 'EXCELLENT': return 'bg-green-100 text-green-700'
-      case 'GOOD': return 'bg-blue-100 text-blue-700'
-      case 'OKAY': return 'bg-yellow-100 text-yellow-700'
-      case 'STRUGGLING': return 'bg-orange-100 text-orange-700'
-      case 'DIFFICULT': return 'bg-red-100 text-red-700'
+      case 5: return 'bg-green-100 text-green-700'
+      case 4: return 'bg-blue-100 text-blue-700'
+      case 3: return 'bg-yellow-100 text-yellow-700'
+      case 2: return 'bg-orange-100 text-orange-700'
+      case 1: return 'bg-red-100 text-red-700'
       default: return 'bg-gray-100 text-gray-700'
     }
   }
 
-  const getMoodEmoji = (mood?: string) => {
+  const getMoodEmoji = (mood?: number | null) => {
     switch (mood) {
-      case 'EXCELLENT': return '🤩'
-      case 'GOOD': return '😊'
-      case 'OKAY': return '😐'
-      case 'STRUGGLING': return '😔'
-      case 'DIFFICULT': return '😫'
+      case 5: return '🤩'
+      case 4: return '😊'
+      case 3: return '😐'
+      case 2: return '😔'
+      case 1: return '😫'
       default: return '😊'
+    }
+  }
+
+  const getMoodLabel = (mood?: number | null) => {
+    switch (mood) {
+      case 5: return 'excellent'
+      case 4: return 'good'
+      case 3: return 'okay'
+      case 2: return 'struggling'
+      case 1: return 'difficult'
+      default: return 'good'
     }
   }
 
@@ -292,7 +303,7 @@ export function AccountabilityWall({ groupId, className }: AccountabilityWallPro
                       <h4 className="font-semibold text-sm">{post.userName}</h4>
                       {post.mood && (
                         <Badge variant="outline" className={`${getMoodColor(post.mood)} text-xs`}>
-                          {getMoodEmoji(post.mood)} {post.mood.toLowerCase()}
+                          {getMoodEmoji(post.mood)} {getMoodLabel(post.mood)}
                         </Badge>
                       )}
                       <span className="text-xs text-muted-foreground flex items-center gap-1">

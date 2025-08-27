@@ -140,7 +140,7 @@ class GitHubIntegrationService {
         id: issue.id,
         number: issue.number,
         title: issue.title,
-        body: issue.body,
+        body: issue.body ?? null,
         state: issue.state as 'open' | 'closed',
         labels: issue.labels.map(label => ({
           name: typeof label === 'string' ? label : label.name || '',
@@ -200,7 +200,7 @@ class GitHubIntegrationService {
         id: data.id,
         number: data.number,
         title: data.title,
-        body: data.body,
+        body: data.body ?? null,
         state: data.state as 'open' | 'closed',
         labels: data.labels.map(label => ({
           name: typeof label === 'string' ? label : label.name || '',
@@ -281,7 +281,7 @@ class GitHubIntegrationService {
         id: pr.id,
         number: pr.number,
         title: pr.title,
-        body: pr.body,
+        body: pr.body ?? null,
         state: pr.state,
         user: {
           login: pr.user?.login || 'unknown',
@@ -290,13 +290,13 @@ class GitHubIntegrationService {
         created_at: pr.created_at,
         updated_at: pr.updated_at,
         html_url: pr.html_url,
-        mergeable: pr.mergeable,
-        merged: pr.merged,
-        comments: pr.comments,
-        commits: pr.commits,
-        additions: pr.additions,
-        deletions: pr.deletions,
-        changed_files: pr.changed_files,
+        mergeable: 'mergeable' in pr ? pr.mergeable : null,
+        merged: 'merged' in pr ? pr.merged : false,
+        comments: 'comments' in pr ? pr.comments : 0,
+        commits: 'commits' in pr ? pr.commits : 0,
+        additions: 'additions' in pr ? pr.additions : 0,
+        deletions: 'deletions' in pr ? pr.deletions : 0,
+        changed_files: 'changed_files' in pr ? pr.changed_files : 0,
       }))
     } catch (error) {
       console.error('Error fetching pull requests:', error)

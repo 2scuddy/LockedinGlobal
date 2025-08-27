@@ -12,6 +12,7 @@ import {
   index,
   primaryKey,
   foreignKey,
+  PgColumn,
 } from 'drizzle-orm/pg-core'
 import { relations } from 'drizzle-orm'
 
@@ -183,9 +184,12 @@ export const verificationTokens = pgTable('verificationToken', {
 export const userProfiles = pgTable('user_profiles', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  displayName: varchar('display_name', { length: 100 }),
   bio: text('bio'),
   locationCity: varchar('location_city', { length: 100 }),
   locationCountry: varchar('location_country', { length: 100 }),
+  timeZone: varchar('time_zone', { length: 50 }).default('UTC'),
+  languages: json('languages').$type<string[]>().default(['en']),
   theme: varchar('theme', { length: 10 }).default('system'),
   // Notification preferences stored as JSON
   notificationPreferences: json('notification_preferences').$type<{
@@ -204,6 +208,24 @@ export const userProfiles = pgTable('user_profiles', {
     group_challenges: true,
     discord_integration: true,
     email_digest: false,
+  }),
+  // Matching preferences stored as JSON
+  matchingPreferences: json('matching_preferences').$type<{
+    maxGroupSize: number
+    preferredTimeZones: string[]
+    languagePreferences: string[]
+    experienceLevel: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'EXPERT'
+    commitmentLevel: 'LOW' | 'MEDIUM' | 'HIGH'
+    communicationStyle: 'STRUCTURED' | 'CASUAL' | 'MINIMAL'
+    focusAreas: string[]
+  }>().default({
+    maxGroupSize: 10,
+    preferredTimeZones: [],
+    languagePreferences: [],
+    experienceLevel: 'INTERMEDIATE',
+    commitmentLevel: 'MEDIUM',
+    communicationStyle: 'CASUAL',
+    focusAreas: [],
   }),
   // Privacy settings stored as JSON
   privacySettings: json('privacy_settings').$type<{
@@ -230,16 +252,21 @@ export const userStats = pgTable('user_stats', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull().unique(),
   totalPoints: integer('total_points').default(0).notNull(),
+  experiencePoints: integer('experience_points').default(0).notNull(),
+  level: integer('level').default(1).notNull(),
   currentStreak: integer('current_streak').default(0).notNull(),
   bestStreak: integer('best_streak').default(0).notNull(),
+  longestStreak: integer('longest_streak').default(0).notNull(),
   goalsCompleted: integer('goals_completed').default(0).notNull(),
   tasksCompleted: integer('tasks_completed').default(0).notNull(),
   checkInsTotal: integer('check_ins_total').default(0).notNull(),
+  challengesWon: integer('challenges_won').default(0).notNull(),
   helpfulVotes: integer('helpful_votes').default(0).notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 }, (table) => ({
   userIdIdx: index('user_stats_user_id_idx').on(table.userId),
   pointsIdx: index('user_stats_points_idx').on(table.totalPoints),
+  levelIdx: index('user_stats_level_idx').on(table.level),
 }))
 
 // Seasons table
@@ -380,6 +407,7 @@ export const checkIns = pgTable('check_ins', {
     notes?: string
     tasks_completed?: string[]
   }>(),
+  progressNotes: text('progress_notes'),
   visibility: visibilityEnum('visibility').default('GROUP').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
@@ -411,7 +439,7 @@ export const comments = pgTable('comments', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
   checkInId: uuid('check_in_id').references(() => checkIns.id, { onDelete: 'cascade' }).notNull(),
-  parentId: uuid('parent_id').references(() => comments.id, { onDelete: 'cascade' }), // For reply threads
+  parentId: uuid('parent_id').references((): PgColumn => comments.id, { onDelete: 'cascade' }), // For reply threads
   content: text('content').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
@@ -431,7 +459,7 @@ export const badges = pgTable('badges', {
   rarity: badgeRarityEnum('rarity').notNull(),
   // Criteria stored as JSON
   criteria: json('criteria').$type<{
-    type: 'STREAK' | 'GOALS_COMPLETED' | 'POINTS' | 'COMMUNITY' | 'SPECIAL'
+    type: 'STREAK' | 'GOALS_COMPLETED' | 'TASKS_COMPLETED' | 'CHECK_INS' | 'CHALLENGES_WON' | 'POINTS' | 'COMMUNITY_HELP' | 'SPECIAL'
     threshold: number
     category?: string
   }>().notNull(),
@@ -447,6 +475,7 @@ export const userBadges = pgTable('user_badges', {
   userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
   badgeId: uuid('badge_id').references(() => badges.id, { onDelete: 'cascade' }).notNull(),
   unlockedAt: timestamp('unlocked_at').defaultNow().notNull(),
+  earnedAt: timestamp('earned_at').defaultNow().notNull(),
 }, (table) => ({
   userIdIdx: index('user_badges_user_id_idx').on(table.userId),
   badgeIdIdx: index('user_badges_badge_id_idx').on(table.badgeId),
@@ -461,10 +490,13 @@ export const challenges = pgTable('challenges', {
   description: text('description').notNull(),
   type: challengeTypeEnum('type').notNull(),
   category: goalCategoryEnum('category').notNull(),
+  targetValue: integer('target_value').notNull(),
   startDate: timestamp('start_date').notNull(),
   endDate: timestamp('end_date').notNull(),
   status: challengeStatusEnum('status').default('UPCOMING').notNull(),
   createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  winner: uuid('winner').references(() => users.id, { onDelete: 'set null' }),
+  prize: text('prize'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 }, (table) => ({
@@ -482,6 +514,7 @@ export const challengeParticipants = pgTable('challenge_participants', {
   challengeId: uuid('challenge_id').references(() => challenges.id, { onDelete: 'cascade' }).notNull(),
   progress: decimal('progress', { precision: 10, scale: 2 }).default('0').notNull(),
   rank: integer('rank'),
+  isCompleted: boolean('is_completed').default(false).notNull(),
   joinedAt: timestamp('joined_at').defaultNow().notNull(),
 }, (table) => ({
   userChallengeIdx: index('challenge_participants_user_challenge_idx').on(table.userId, table.challengeId),
@@ -604,7 +637,7 @@ export const featureRequestComments = pgTable('feature_request_comments', {
   id: uuid('id').primaryKey().defaultRandom(),
   featureRequestId: uuid('feature_request_id').references(() => featureRequests.id, { onDelete: 'cascade' }).notNull(),
   userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
-  parentId: uuid('parent_id').references(() => featureRequestComments.id, { onDelete: 'cascade' }), // For reply threads
+  parentId: uuid('parent_id').references((): PgColumn => featureRequestComments.id, { onDelete: 'cascade' }), // For reply threads
   content: text('content').notNull(),
   isFromMaintainer: boolean('is_from_maintainer').default(false).notNull(),
   githubCommentId: integer('github_comment_id'), // Link to GitHub comment if synced

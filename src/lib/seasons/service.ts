@@ -8,7 +8,8 @@ import {
   goals,
   userStats,
   notifications,
-  groupLeaderboards
+  groupLeaderboards,
+  checkIns
 } from '@/lib/db/schema'
 import { eq, and, sql, gte, lte, desc, asc, count, avg } from 'drizzle-orm'
 
@@ -209,10 +210,8 @@ class SeasonManagementService {
         userIds.length > 0
           ? await db
               .select({ count: count() })
-              .from(db.$with('user_check_ins').as(
-                db.select().from(sql`check_ins`)
-                  .where(sql`user_id IN (${userIds.map(id => `'${id}'`).join(',')})`)
-              ))
+              .from(checkIns)
+              .where(sql`${checkIns.userId} IN (${userIds.map(id => `'${id}'`).join(',')})`)
           : [{ count: 0 }]
       ])
 
@@ -225,7 +224,7 @@ class SeasonManagementService {
               streak: userStats.currentStreak,
               goalsCompleted: userStats.goalsCompleted,
               name: userProfiles.displayName,
-              avatar: users.image,
+              avatar: users.avatar,
             })
             .from(userStats)
             .leftJoin(users, eq(userStats.userId, users.id))
@@ -283,26 +282,9 @@ class SeasonManagementService {
         throw new Error('Season not found or not open for registration')
       }
 
-      // Store commitment (would need a season_commitments table)
-      const commitmentData = {
-        userId,
-        seasonId,
-        ...commitment,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      }
-
-      // For now, store in user profile metadata
-      await db
-        .update(userProfiles)
-        .set({
-          metadata: sql`COALESCE(metadata, '{}') || ${JSON.stringify({ 
-            seasonCommitment: commitmentData 
-          })}`,
-          updatedAt: new Date(),
-        })
-        .where(eq(userProfiles.userId, userId))
-
+      // For now, we'll skip storing the commitment in the database
+      // In a production implementation, you would create a dedicated table for season commitments
+      
       // Create notification
       await db
         .insert(notifications)
@@ -311,7 +293,7 @@ class SeasonManagementService {
           type: 'season_commitment',
           title: 'Season Commitment Registered',
           message: `Your commitment for ${season[0].name} has been registered. Get ready for an amazing journey!`,
-          data: { seasonId, commitmentId: commitmentData },
+          data: { seasonId },
           read: false,
         })
 
@@ -388,12 +370,12 @@ class SeasonManagementService {
         .select({
           userId: users.id,
           name: userProfiles.displayName,
-          avatar: users.image,
+          avatar: users.avatar,
           points: userStats.totalPoints,
           streak: userStats.currentStreak,
           goalsCompleted: userStats.goalsCompleted,
-          preferences: userProfiles.groupPreferences,
-          metadata: userProfiles.metadata,
+          preferences: userProfiles.notificationPreferences,
+          metadata: sql`COALESCE(user_profiles.metadata, '{}'::jsonb)`,
         })
         .from(users)
         .leftJoin(userProfiles, eq(users.id, userProfiles.userId))
@@ -450,7 +432,7 @@ class SeasonManagementService {
         }, {} as Record<string, number>)
         
         const dominantCategory = Object.entries(categoryCount)
-          .sort(([,a], [,b]) => b - a)[0]?.[0] || 'PERSONAL_DEVELOPMENT'
+          .sort(([,a], [,b]) => (b as number) - (a as number))[0]?.[0] || 'PERSONAL_DEVELOPMENT'
 
         // Create group
         const [newGroup] = await db

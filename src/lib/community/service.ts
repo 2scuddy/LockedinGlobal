@@ -14,16 +14,16 @@ import { eq, and, desc, sql, inArray, gte, lte } from 'drizzle-orm'
 
 export interface GroupChallenge {
   id: string
-  groupId: string
+  groupId: string | null
   title: string
   description: string
-  type: 'STREAK' | 'GOAL_COMPLETION' | 'CHECK_IN_COUNT' | 'CUSTOM'
+  type: 'INDIVIDUAL' | 'GROUP' | 'GLOBAL'
   targetValue: number
   startDate: Date
   endDate: Date
   prize?: string
-  status: 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
-  createdBy: string
+  status: 'UPCOMING' | 'ACTIVE' | 'COMPLETED'
+  createdBy: string | null
   creatorName: string
   participants: ChallengeParticipant[]
   winner?: string
@@ -34,8 +34,7 @@ export interface ChallengeParticipant {
   userId: string
   userName: string
   joinedAt: Date
-  currentProgress: number
-  isCompleted: boolean
+  currentProgress: string
   rank?: number
 }
 
@@ -44,12 +43,12 @@ export interface AccountabilityPost {
   userId: string
   userName: string
   avatar?: string
-  groupId: string
-  goalId?: string
+  groupId: string | null
+  goalId?: string | null
   goalTitle?: string
   content: string
-  mood?: string
-  progressNotes?: string
+  mood?: number | null
+  progressNotes?: any
   imageUrl?: string
   createdAt: Date
   reactions: PostReaction[]
@@ -62,7 +61,7 @@ export interface PostReaction {
   id: string
   userId: string
   userName: string
-  type: 'LIKE' | 'LOVE' | 'CELEBRATE' | 'SUPPORT' | 'MOTIVATE'
+  type: 'LIKE' | 'LOVE' | 'CELEBRATE' | 'SUPPORT' | 'FIRE'
   createdAt: Date
 }
 
@@ -121,11 +120,10 @@ export async function createGroupChallenge(
   challengeData: {
     title: string
     description: string
-    type: 'STREAK' | 'GOAL_COMPLETION' | 'CHECK_IN_COUNT' | 'CUSTOM'
+    type: 'INDIVIDUAL' | 'GROUP' | 'GLOBAL'
     targetValue: number
     startDate: Date
     endDate: Date
-    prize?: string
   }
 ): Promise<string> {
   try {
@@ -137,9 +135,9 @@ export async function createGroupChallenge(
         description: challengeData.description,
         type: challengeData.type,
         targetValue: challengeData.targetValue,
+        category: 'PERSONAL_DEVELOPMENT', // Default category
         startDate: challengeData.startDate,
         endDate: challengeData.endDate,
-        prize: challengeData.prize,
         status: 'ACTIVE',
         createdBy,
       })
@@ -177,8 +175,7 @@ export async function joinChallenge(challengeId: string, userId: string): Promis
         challengeId,
         userId,
         joinedAt: new Date(),
-        currentProgress: 0,
-        isCompleted: false,
+        progress: '0',
       })
 
     return true
@@ -193,7 +190,7 @@ export async function joinChallenge(challengeId: string, userId: string): Promis
  */
 export async function getGroupChallenges(
   groupId: string,
-  status?: 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
+  status?: 'ACTIVE' | 'COMPLETED' | 'UPCOMING'
 ): Promise<GroupChallenge[]> {
   try {
     const whereConditions = [eq(challenges.groupId, groupId)]
@@ -208,19 +205,16 @@ export async function getGroupChallenges(
         title: challenges.title,
         description: challenges.description,
         type: challenges.type,
+        category: challenges.category,
         targetValue: challenges.targetValue,
         startDate: challenges.startDate,
         endDate: challenges.endDate,
-        prize: challenges.prize,
         status: challenges.status,
         createdBy: challenges.createdBy,
         creatorName: sql<string>`creator.display_name`,
-        winner: challenges.winner,
-        winnerName: sql<string>`winner.display_name`,
       })
       .from(challenges)
       .leftJoin(sql`user_profiles creator`, eq(challenges.createdBy, sql`creator.user_id`))
-      .leftJoin(sql`user_profiles winner`, eq(challenges.winner, sql`winner.user_id`))
       .where(and(...whereConditions))
       .orderBy(desc(challenges.createdAt))
 
@@ -233,13 +227,13 @@ export async function getGroupChallenges(
           userId: challengeParticipants.userId,
           userName: sql<string>`user_profiles.display_name`,
           joinedAt: challengeParticipants.joinedAt,
-          currentProgress: challengeParticipants.currentProgress,
-          isCompleted: challengeParticipants.isCompleted,
+          currentProgress: challengeParticipants.progress,
+          rank: challengeParticipants.rank,
         })
         .from(challengeParticipants)
         .leftJoin(sql`user_profiles`, eq(challengeParticipants.userId, sql`user_profiles.user_id`))
         .where(eq(challengeParticipants.challengeId, challenge.id))
-        .orderBy(desc(challengeParticipants.currentProgress))
+        .orderBy(desc(challengeParticipants.progress))
 
       challengesWithParticipants.push({
         ...challenge,
@@ -276,7 +270,7 @@ export async function getAccountabilityPosts(
         goalTitle: sql<string>`goals.title`,
         content: checkIns.content,
         mood: checkIns.mood,
-        progressNotes: checkIns.progressNotes,
+        progressNotes: checkIns.progressData,
         createdAt: checkIns.createdAt,
       })
       .from(checkIns)
@@ -322,7 +316,7 @@ export async function getAccountabilityPosts(
 export async function addPostReaction(
   checkInId: string,
   userId: string,
-  reactionType: 'LIKE' | 'LOVE' | 'CELEBRATE' | 'SUPPORT' | 'MOTIVATE'
+  reactionType: 'LIKE' | 'LOVE' | 'CELEBRATE' | 'SUPPORT' | 'FIRE'
 ): Promise<boolean> {
   try {
     // Remove existing reaction from this user
@@ -360,7 +354,7 @@ export async function addPostComment(
   parentId?: string
 ): Promise<string | null> {
   try {
-    const [comment] = await db
+    const result = await db
       .insert(comments)
       .values({
         checkInId,
@@ -369,9 +363,9 @@ export async function addPostComment(
         parentId,
         createdAt: new Date(),
       })
-      .returning()
+      .returning() as any
 
-    return comment.id
+    return result[0].id
   } catch (error) {
     console.error('Error adding comment:', error)
     return null
@@ -428,6 +422,7 @@ async function getPostComments(checkInId: string): Promise<PostComment[]> {
     allComments.forEach(comment => {
       const commentWithReplies: PostComment = {
         ...comment,
+        parentId: comment.parentId || undefined,
         replies: []
       }
       commentMap.set(comment.id, commentWithReplies)
@@ -496,9 +491,7 @@ export async function updateChallengeProgress(
     await db
       .update(challengeParticipants)
       .set({
-        currentProgress: progress,
-        isCompleted: sql`${progress} >= (SELECT target_value FROM challenges WHERE id = ${challengeId})`,
-        updatedAt: new Date(),
+        progress: progress.toString(),
       })
       .where(and(
         eq(challengeParticipants.challengeId, challengeId),
@@ -521,22 +514,20 @@ export async function completeChallenge(challengeId: string): Promise<string | n
     const winner = await db
       .select({
         userId: challengeParticipants.userId,
-        progress: challengeParticipants.currentProgress,
+        progress: challengeParticipants.progress,
       })
       .from(challengeParticipants)
       .where(eq(challengeParticipants.challengeId, challengeId))
-      .orderBy(desc(challengeParticipants.currentProgress))
+      .orderBy(desc(challengeParticipants.progress))
       .limit(1)
 
     if (winner.length === 0) return null
 
-    // Update challenge status and winner
+    // Update challenge status
     await db
       .update(challenges)
       .set({
         status: 'COMPLETED',
-        winner: winner[0].userId,
-        updatedAt: new Date(),
       })
       .where(eq(challenges.id, challengeId))
 
@@ -557,16 +548,11 @@ export async function getUserChallengeStats(userId: string): Promise<{
   totalProgress: number
 }> {
   try {
-    const [participated, won, active] = await Promise.all([
+    const [participated, active] = await Promise.all([
       db
         .select({ count: sql<number>`cast(count(*) as integer)` })
         .from(challengeParticipants)
         .where(eq(challengeParticipants.userId, userId)),
-      
-      db
-        .select({ count: sql<number>`cast(count(*) as integer)` })
-        .from(challenges)
-        .where(eq(challenges.winner, userId)),
       
       db
         .select({ count: sql<number>`cast(count(*) as integer)` })
@@ -580,14 +566,14 @@ export async function getUserChallengeStats(userId: string): Promise<{
 
     const totalProgress = await db
       .select({ 
-        avgProgress: sql<number>`cast(avg(current_progress) as integer)` 
+        avgProgress: sql<number>`cast(avg(progress) as integer)` 
       })
       .from(challengeParticipants)
       .where(eq(challengeParticipants.userId, userId))
 
     return {
       participated: participated[0]?.count || 0,
-      won: won[0]?.count || 0,
+      won: 0, // TODO: Implement proper winner tracking
       currentlyActive: active[0]?.count || 0,
       totalProgress: totalProgress[0]?.avgProgress || 0
     }
@@ -606,7 +592,7 @@ export async function addReaction(
   userId: string,
   referenceId: string,
   referenceType: 'check_in' | 'comment' | 'challenge',
-  reactionType: string
+  reactionType: 'LIKE' | 'LOVE' | 'CELEBRATE' | 'SUPPORT' | 'FIRE'
 ): Promise<string> {
   try {
     // Remove existing reaction from this user for the same reference
@@ -695,18 +681,26 @@ export async function addComment(
   parentCommentId?: string
 ): Promise<string> {
   try {
-    const [comment] = await db
+    const insertData: any = {
+      userId,
+      content,
+      createdAt: new Date(),
+    }
+    
+    if (referenceType === 'check_in') {
+      insertData.checkInId = referenceId
+    }
+    
+    if (parentCommentId) {
+      insertData.parentId = parentCommentId
+    }
+    
+    const result = await db
       .insert(comments)
-      .values({
-        userId,
-        checkInId: referenceType === 'check_in' ? referenceId : null,
-        content,
-        parentId: parentCommentId,
-        createdAt: new Date(),
-      })
-      .returning()
+      .values(insertData)
+      .returning() as any
 
-    return comment.id
+    return result[0].id
   } catch (error) {
     console.error('Error adding comment:', error)
     throw new Error('Failed to add comment')
@@ -746,6 +740,7 @@ export async function getComments(
     // Organize comments with replies (simplified version)
     return allComments.map(comment => ({
       ...comment,
+      parentId: comment.parentId || undefined,
       replies: []
     }))
   } catch (error) {
@@ -831,16 +826,12 @@ export async function getChallengeDetails(challengeId: string): Promise<GroupCha
         targetValue: challenges.targetValue,
         startDate: challenges.startDate,
         endDate: challenges.endDate,
-        prize: challenges.prize,
         status: challenges.status,
         createdBy: challenges.createdBy,
         creatorName: sql<string>`creator.display_name`,
-        winner: challenges.winner,
-        winnerName: sql<string>`winner.display_name`,
       })
       .from(challenges)
       .leftJoin(sql`user_profiles creator`, eq(challenges.createdBy, sql`creator.user_id`))
-      .leftJoin(sql`user_profiles winner`, eq(challenges.winner, sql`winner.user_id`))
       .where(eq(challenges.id, challengeId))
       .limit(1)
 
@@ -851,17 +842,16 @@ export async function getChallengeDetails(challengeId: string): Promise<GroupCha
         userId: challengeParticipants.userId,
         userName: sql<string>`user_profiles.display_name`,
         joinedAt: challengeParticipants.joinedAt,
-        currentProgress: challengeParticipants.currentProgress,
-        isCompleted: challengeParticipants.isCompleted,
+        progress: challengeParticipants.progress,
       })
       .from(challengeParticipants)
       .leftJoin(sql`user_profiles`, eq(challengeParticipants.userId, sql`user_profiles.user_id`))
       .where(eq(challengeParticipants.challengeId, challengeId))
-      .orderBy(desc(challengeParticipants.currentProgress))
+      .orderBy(desc(challengeParticipants.progress))
 
     return {
       ...challenge[0],
-      participants: participants.map((p, index) => ({ ...p, rank: index + 1 }))
+      participants: participants.map((p, index) => ({ ...p, rank: index + 1, currentProgress: p.progress }))
     }
   } catch (error) {
     console.error('Error getting challenge details:', error)
@@ -879,15 +869,14 @@ export async function getChallengeLeaderboard(challengeId: string): Promise<Chal
         userId: challengeParticipants.userId,
         userName: sql<string>`user_profiles.display_name`,
         joinedAt: challengeParticipants.joinedAt,
-        currentProgress: challengeParticipants.currentProgress,
-        isCompleted: challengeParticipants.isCompleted,
+        progress: challengeParticipants.progress,
       })
       .from(challengeParticipants)
       .leftJoin(sql`user_profiles`, eq(challengeParticipants.userId, sql`user_profiles.user_id`))
       .where(eq(challengeParticipants.challengeId, challengeId))
-      .orderBy(desc(challengeParticipants.currentProgress))
+      .orderBy(desc(challengeParticipants.progress))
 
-    return participants.map((p, index) => ({ ...p, rank: index + 1 }))
+    return participants.map((p, index) => ({ ...p, rank: index + 1, currentProgress: p.progress }))
   } catch (error) {
     console.error('Error getting challenge leaderboard:', error)
     return []

@@ -49,7 +49,7 @@ export function GroupChallenges({ groupId, className }: GroupChallengesProps) {
   const [newChallenge, setNewChallenge] = useState({
     title: '',
     description: '',
-    type: 'STREAK' as const,
+    type: 'GROUP' as const,
     targetValue: 7,
     duration: 7,
     prize: ''
@@ -77,7 +77,7 @@ export function GroupChallenges({ groupId, className }: GroupChallengesProps) {
             groupId,
             title: '30-Day Check-in Streak',
             description: 'Can you maintain a perfect check-in streak for 30 days? Let\'s see who has the most consistency!',
-            type: 'STREAK',
+            type: 'GROUP',
             targetValue: 30,
             startDate: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
             endDate: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000),
@@ -86,9 +86,9 @@ export function GroupChallenges({ groupId, className }: GroupChallengesProps) {
             createdBy: 'user-1',
             creatorName: 'Sarah Johnson',
             participants: [
-              { userId: 'user-1', userName: 'Sarah Johnson', joinedAt: new Date(), currentProgress: 25, isCompleted: false, rank: 1 },
-              { userId: 'user-2', userName: 'Mike Chen', joinedAt: new Date(), currentProgress: 23, isCompleted: false, rank: 2 },
-              { userId: 'user-3', userName: 'Emma Davis', joinedAt: new Date(), currentProgress: 20, isCompleted: false, rank: 3 }
+              { userId: 'user-1', userName: 'Sarah Johnson', joinedAt: new Date(), currentProgress: '25', rank: 1 },
+              { userId: 'user-2', userName: 'Mike Chen', joinedAt: new Date(), currentProgress: '23', rank: 2 },
+              { userId: 'user-3', userName: 'Emma Davis', joinedAt: new Date(), currentProgress: '20', rank: 3 }
             ]
           },
           {
@@ -96,7 +96,7 @@ export function GroupChallenges({ groupId, className }: GroupChallengesProps) {
             groupId,
             title: 'Goal Completion Sprint',
             description: 'Complete at least 2 goals within the next 14 days. Perfect for those looking to boost their productivity!',
-            type: 'GOAL_COMPLETION',
+            type: 'INDIVIDUAL',
             targetValue: 2,
             startDate: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
             endDate: new Date(Date.now() + 9 * 24 * 60 * 60 * 1000),
@@ -104,9 +104,9 @@ export function GroupChallenges({ groupId, className }: GroupChallengesProps) {
             createdBy: 'user-2',
             creatorName: 'Mike Chen',
             participants: [
-              { userId: 'user-2', userName: 'Mike Chen', joinedAt: new Date(), currentProgress: 1, isCompleted: false, rank: 1 },
-              { userId: 'user-1', userName: 'Sarah Johnson', joinedAt: new Date(), currentProgress: 1, isCompleted: false, rank: 1 },
-              { userId: 'user-4', userName: 'Alex Wilson', joinedAt: new Date(), currentProgress: 0, isCompleted: false, rank: 3 }
+              { userId: 'user-2', userName: 'Mike Chen', joinedAt: new Date(), currentProgress: '1', rank: 1 },
+              { userId: 'user-1', userName: 'Sarah Johnson', joinedAt: new Date(), currentProgress: '1', rank: 1 },
+              { userId: 'user-4', userName: 'Alex Wilson', joinedAt: new Date(), currentProgress: '0', rank: 3 }
             ]
           }
         ]
@@ -118,7 +118,7 @@ export function GroupChallenges({ groupId, className }: GroupChallengesProps) {
               groupId,
               title: 'Weekly Check-in Challenge',
               description: 'Complete 7 check-ins in one week.',
-              type: 'CHECK_IN_COUNT',
+              type: 'GLOBAL',
               targetValue: 7,
               startDate: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000),
               endDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
@@ -128,8 +128,8 @@ export function GroupChallenges({ groupId, className }: GroupChallengesProps) {
               winner: 'user-1',
               winnerName: 'Sarah Johnson',
               participants: [
-                { userId: 'user-1', userName: 'Sarah Johnson', joinedAt: new Date(), currentProgress: 7, isCompleted: true, rank: 1 },
-                { userId: 'user-2', userName: 'Mike Chen', joinedAt: new Date(), currentProgress: 6, isCompleted: false, rank: 2 }
+                { userId: 'user-1', userName: 'Sarah Johnson', joinedAt: new Date(), currentProgress: '7', rank: 1 },
+                { userId: 'user-2', userName: 'Mike Chen', joinedAt: new Date(), currentProgress: '6', rank: 2 }
               ]
             }
           ])
@@ -165,7 +165,7 @@ export function GroupChallenges({ groupId, className }: GroupChallengesProps) {
         setNewChallenge({
           title: '',
           description: '',
-          type: 'STREAK',
+          type: 'GROUP',
           targetValue: 7,
           duration: 7,
           prize: ''
@@ -346,10 +346,10 @@ export function GroupChallenges({ groupId, className }: GroupChallengesProps) {
                         <div className="space-y-2">
                           <div className="flex justify-between text-sm">
                             <span>{userProgress.currentProgress}/{challenge.targetValue}</span>
-                            <span>{Math.round((userProgress.currentProgress / challenge.targetValue) * 100)}%</span>
+                            <span>{Math.round((parseFloat(userProgress.currentProgress) / challenge.targetValue) * 100)}%</span>
                           </div>
                           <Progress 
-                            value={(userProgress.currentProgress / challenge.targetValue) * 100} 
+                            value={(parseFloat(userProgress.currentProgress) / challenge.targetValue) * 100} 
                             className="h-2"
                           />
                         </div>
@@ -382,7 +382,7 @@ export function GroupChallenges({ groupId, className }: GroupChallengesProps) {
                             <div className="text-right">
                               <div className="text-sm font-bold">{participant.currentProgress}</div>
                               <div className="text-xs text-muted-foreground">
-                                {Math.round((participant.currentProgress / challenge.targetValue) * 100)}%
+                                {Math.round((parseFloat(participant.currentProgress) / challenge.targetValue) * 100)}%
                               </div>
                             </div>
                           </div>

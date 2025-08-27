@@ -1,6 +1,17 @@
 import React, { lazy, ComponentType, LazyExoticComponent, useState, useEffect } from 'react'
 import dynamic from 'next/dynamic'
 
+// Type declarations for gtag
+declare global {
+  interface Window {
+    gtag?: (
+      command: string,
+      targetId: string,
+      config?: Record<string, any>
+    ) => void
+  }
+}
+
 /**
  * Performance optimization utilities
  */
@@ -17,15 +28,11 @@ export function createLazyComponent<T extends ComponentType<any>>(
 export function createDynamicComponent<T = Record<string, unknown>>(
   importFn: () => Promise<{ default: ComponentType<T> }>,
   options: {
-    loading?: ComponentType
     ssr?: boolean
-    suspense?: boolean
   } = {}
 ) {
   return dynamic(importFn, {
-    loading: options.loading,
     ssr: options.ssr ?? true,
-    suspense: options.suspense ?? false,
   })
 }
 
@@ -119,6 +126,7 @@ class DataCache {
     
     return entry.data
   }
+  
   
   clear() {
     this.cache.clear()
@@ -229,29 +237,30 @@ export const LazyComponents = {
   ),
   
   // Chart components (heavy libraries)
-  ProgressChart: createDynamicComponent(
-    () => import('@/components/analytics/progress-chart'),
-    { 
-      ssr: false,
-      loading: () => (
-        <div className="h-64 bg-gray-100 animate-pulse rounded-lg flex items-center justify-center">
-          <div className="text-gray-500">Loading chart...</div>
-        </div>
-      )
-    }
-  ),
+  // TODO: Create these components
+  // ProgressChart: createDynamicComponent(
+  //   () => import('@/components/analytics/progress-chart'),
+  //   { 
+  //     ssr: false,
+  //     loading: () => (
+  //       <div className="h-64 bg-gray-100 animate-pulse rounded-lg flex items-center justify-center">
+  //         <div className="text-gray-500">Loading chart...</div>
+  //       </div>
+  //     )
+  //   }
+  // ),
   
-  HeatMap: createDynamicComponent(
-    () => import('@/components/progress/heat-map'),
-    { 
-      ssr: false,
-      loading: () => (
-        <div className="h-32 bg-gray-100 animate-pulse rounded-lg flex items-center justify-center">
-          <div className="text-gray-500">Loading heat map...</div>
-        </div>
-      )
-    }
-  ),
+  // HeatMap: createDynamicComponent(
+  //   () => import('@/components/progress/heat-map'),
+  //   { 
+  //     ssr: false,
+  //     loading: () => (
+  //       <div className="h-32 bg-gray-100 animate-pulse rounded-lg flex items-center justify-center">
+  //         <div className="text-gray-500">Loading heat map...</div>
+  //       </div>
+  //     )
+  //   }
+  // ),
 }
 
 // Critical CSS optimization

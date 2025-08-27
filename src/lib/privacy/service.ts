@@ -260,7 +260,7 @@ class PrivacyDataService {
           groupMemberships: userGroupMemberships,
           badgesEarned: userBadgesData,
           totalCheckIns: userCheckIns.length,
-          currentStreak: profileInfo?.currentStreak || 0,
+          currentStreak: 0, // TODO: Get from userStats table
         },
         community: {
           featureRequestVotes: userFeatureVotes,

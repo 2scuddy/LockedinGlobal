@@ -8,13 +8,9 @@ import { users, accounts, sessions, verificationTokens } from '@/lib/db/schema'
 import { getUserByEmail, createUser } from '@/lib/db/queries'
 
 export const authOptions: NextAuthOptions = {
-  // Configure the Drizzle adapter
-  adapter: DrizzleAdapter(db, {
-    usersTable: users,
-    accountsTable: accounts,
-    sessionsTable: sessions,
-    verificationTokensTable: verificationTokens,
-  }),
+  // Configure the Drizzle adapter with Neon serverless driver
+  // Using simple adapter configuration for optimal compatibility
+  adapter: DrizzleAdapter(db) as any,
   
   providers: [
     // Discord OAuth provider
@@ -58,7 +54,7 @@ export const authOptions: NextAuthOptions = {
           id: user.id,
           email: user.email,
           name: user.displayName,
-          image: user.avatar,
+          image: user.avatar || undefined,
         }
       }
     })
@@ -71,7 +67,6 @@ export const authOptions: NextAuthOptions = {
 
   pages: {
     signIn: '/auth/login',
-    signUp: '/auth/register',
     error: '/auth/error',
   },
 
@@ -114,14 +109,17 @@ export const authOptions: NextAuthOptions = {
           
           if (!existingUser) {
             // Create new user from Discord profile
-            const username = profile?.username || user.email!.split('@')[0]
+            const username = (profile as any)?.username || user.email!.split('@')[0]
             
-            existingUser = await createUser({
+            await createUser({
               email: user.email!,
               username: username,
               displayName: user.name || username,
-              avatar: user.image,
+              avatar: user.image || undefined,
             })
+            
+            // Get the full user data with profile and stats
+            existingUser = await getUserByEmail(user.email!)
           }
           
           return true

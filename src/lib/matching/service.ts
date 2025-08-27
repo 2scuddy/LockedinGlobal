@@ -27,10 +27,10 @@ export async function getUserMatchingProfile(userId: string): Promise<UserMatchi
         userId: users.id,
         email: users.email,
         displayName: userProfiles.displayName,
-        location: userProfiles.location,
+        locationCity: userProfiles.locationCity,
+        locationCountry: userProfiles.locationCountry,
         timeZone: userProfiles.timeZone,
         languages: userProfiles.languages,
-        bio: userProfiles.bio,
         matchingPreferences: userProfiles.matchingPreferences,
       })
       .from(users)
@@ -66,7 +66,7 @@ export async function getUserMatchingProfile(userId: string): Promise<UserMatchi
 
     // Parse matching preferences
     const preferences: MatchingPreferences = user.matchingPreferences 
-      ? JSON.parse(user.matchingPreferences)
+      ? user.matchingPreferences
       : getDefaultMatchingPreferences()
 
     return {
@@ -74,10 +74,9 @@ export async function getUserMatchingProfile(userId: string): Promise<UserMatchi
       email: user.email,
       profile: {
         displayName: user.displayName || 'Anonymous User',
-        location: user.location || '',
+        location: (user.locationCity || '') + (user.locationCountry ? ', ' + user.locationCountry : ''),
         timeZone: user.timeZone || 'UTC',
-        languages: user.languages ? JSON.parse(user.languages) : ['en'],
-        bio: user.bio,
+        languages: user.languages || ['en'],
       },
       goals: userGoals.map(goal => ({
         id: goal.id,
@@ -87,7 +86,15 @@ export async function getUserMatchingProfile(userId: string): Promise<UserMatchi
         priority: goal.priority,
         targetDate: goal.targetDate.toISOString(),
       })),
-      preferences,
+      preferences: {
+        maxGroupSize: 10,
+        preferredTimeZones: [],
+        languagePreferences: [],
+        experienceLevel: 'INTERMEDIATE',
+        commitmentLevel: 'MEDIUM',
+        communicationStyle: 'CASUAL',
+        focusAreas: [],
+      },
       currentGroupIds: currentGroups.map(g => g.groupId),
     }
   } catch (error) {
@@ -126,17 +133,16 @@ export async function getPotentialMatches(
         userId: users.id,
         email: users.email,
         displayName: userProfiles.displayName,
-        location: userProfiles.location,
+        locationCity: userProfiles.locationCity,
+        locationCountry: userProfiles.locationCountry,
         timeZone: userProfiles.timeZone,
         languages: userProfiles.languages,
-        bio: userProfiles.bio,
         matchingPreferences: userProfiles.matchingPreferences,
       })
       .from(users)
       .innerJoin(userProfiles, eq(users.id, userProfiles.userId))
       .where(and(
-        not(inArray(users.id, excludeUserIds)),
-        eq(userProfiles.onboardingCompleted, true)
+        not(inArray(users.id, excludeUserIds))
       ))
 
     // For each potential user, get their goals and build profile
@@ -161,7 +167,7 @@ export async function getPotentialMatches(
       // Only include users with active goals
       if (userGoals.length > 0) {
         const preferences: MatchingPreferences = user.matchingPreferences 
-          ? JSON.parse(user.matchingPreferences)
+          ? user.matchingPreferences
           : getDefaultMatchingPreferences()
 
         profiles.push({
@@ -169,10 +175,9 @@ export async function getPotentialMatches(
           email: user.email,
           profile: {
             displayName: user.displayName || 'Anonymous User',
-            location: user.location || '',
+            location: (user.locationCity || '') + (user.locationCountry ? ', ' + user.locationCountry : ''),
             timeZone: user.timeZone || 'UTC',
-            languages: user.languages ? JSON.parse(user.languages) : ['en'],
-            bio: user.bio,
+            languages: user.languages || ['en'],
           },
           goals: userGoals.map(goal => ({
             id: goal.id,
@@ -182,7 +187,15 @@ export async function getPotentialMatches(
             priority: goal.priority,
             targetDate: goal.targetDate.toISOString(),
           })),
-          preferences,
+          preferences: {
+            maxGroupSize: 10,
+            preferredTimeZones: [],
+            languagePreferences: [],
+            experienceLevel: 'INTERMEDIATE',
+            commitmentLevel: 'MEDIUM',
+            communicationStyle: 'CASUAL',
+            focusAreas: [],
+          },
           currentGroupIds: [], // Will be populated if needed
         })
       }
@@ -283,9 +296,9 @@ export async function createMatchedGroup(
         seasonId,
         name: groupName || generateGroupName(),
         description: 'Matched group for accountability and support',
+        category: 'PERSONAL_DEVELOPMENT', // Default category
         maxSize: memberUserIds.length + 1, // +1 for creator
         status: 'ACTIVE',
-        createdBy: creatorUserId,
       })
       .returning()
 

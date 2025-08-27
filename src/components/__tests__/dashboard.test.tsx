@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { SessionProvider } from 'next-auth/react'
 import MobileDashboard from '../../app/dashboard/page'
+import '@testing-library/jest-dom'
 
 // Mock fetch
 global.fetch = jest.fn()
@@ -25,6 +26,7 @@ const mockSession = {
     id: 'test-user-id',
     email: 'test@example.com',
     name: 'Test User',
+    username: 'testuser',
     image: 'https://example.com/avatar.jpg'
   },
   expires: '2024-12-31T23:59:59.999Z'
